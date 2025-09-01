@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tinder Food — Version améliorée</title>
+  <style>
+    body{margin:0;font-family:sans-serif;background:#111;color:#f2f2f2;display:flex;justify-content:center;align-items:center;padding:20px}
+    .app{max-width:900px;width:100%}
+    .card{background:#222;border-radius:20px;padding:20px;margin:10px 0;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+    .hero{font-size:80px;text-align:center}
+    .name{font-size:28px;font-weight:bold;text-align:center}
+    .bio{text-align:center;color:#aaa;margin-bottom:10px}
+    .tags{text-align:center;margin-top:5px}
+    .chip{background:#333;padding:4px 8px;margin:2px;border-radius:12px;display:inline-block;font-size:12px}
+    .actions{text-align:center;margin:20px 0}
+    .btn{padding:10px 20px;border:none;border-radius:20px;margin:0 10px;font-weight:bold;cursor:pointer}
+    .yes{background:#14c38e;color:#fff}
+    .no{background:#ff5c7a;color:#fff}
+    .result{background:#1a1a1a;border-radius:20px;padding:20px;margin-top:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:15px 0}
+    .item{background:#2a2a2a;border-radius:14px;padding:10px;text-align:center}
+    .big-emoji{font-size:50px}
+    .subtitle{color:#aaa;font-size:14px;margin-top:4px}
+    .danger{margin-top:15px;font-weight:bold;text-align:right}
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>🍽️ Tinder Food</h1>
+  <p>Swipe à droite si tu aimes, à gauche si tu n'aimes pas. <br> Quand tu as liké 6 ingrédients, découvre ton plat improbable !</p>
+
+  <div id="stack"></div>
+
+  <div class="actions">
+    <button class="btn no" onclick="swipe('nope')">Nope</button>
+    <button class="btn yes" onclick="swipe('like')">Like</button>
+  </div>
+
+  <div id="result" class="result" style="display:none"></div>
+</div>
+
+<script>
+const INGREDIENTS = [
+ {name:"Avocat", emoji:"🥑", bio:"Toujours en retard pour mûrir.", tags:["green","brunch"]},
+ {name:"Frites", emoji:"🍟", bio:"Disparaît trop vite.", tags:["salty"]},
+ {name:"Chocolat", emoji:"🍫", bio:"Sombre et consolateur.", tags:["sweet"]},
+ {name:"Sardines", emoji:"🐟", bio:"Petit mais puissant.", tags:["sea"]},
+ {name:"Cornichons", emoji:"🥒", bio:"Acide mais attachant.", tags:["acid"]},
+ {name:"Chantilly", emoji:"🥛", bio:"Nuage sucré.", tags:["dessert"]},
+ {name:"Riz", emoji:"🍚", bio:"Base fiable.", tags:["base"]},
+ {name:"Brocoli", emoji:"🥦", bio:"Héros incompris.", tags:["green"]},
+ {name:"Ananas", emoji:"🍍", bio:"Polémique sur la pizza.", tags:["tropical"]},
+ {name:"Pizza", emoji:"🍕", bio:"Toujours partant.", tags:["fast"]},
+ {name:"Hot-dog", emoji:"🌭", bio:"Saucisse mondaine.", tags:["fast"]},
+ {name:"Glace", emoji:"🍨", bio:"Froid mais tendre.", tags:["dessert"]},
+ {name:"Piment", emoji:"🌶️", bio:"Ça pique.", tags:["spicy"]},
+ {name:"Citron", emoji:"🍋", bio:"Drama queen.", tags:["acid"]},
+ {name:"Fromage", emoji:"🧀", bio:"Parfume la vie.", tags:["rich"]},
+ {name:"Vodka", emoji:"🍸", bio:"Clarté des grands soirs.", tags:["party"]},
+ {name:"Café", emoji:"☕", bio:"Âme sombre.", tags:["bitter"]},
+ {name:"Poulet", emoji:"🍗", bio:"Classique polyvalent.", tags:["protein"]},
+ {name:"Tofu", emoji:"🧈", bio:"Éponge à saveurs.", tags:["veggie"]},
+ {name:"Sushi", emoji:"🍣", bio:"Poisson chill.", tags:["sea"]},
+ {name:"Tacos", emoji:"🌮", bio:"Fiesta portable.", tags:["street"]},
+ {name:"Pain", emoji:"🍞", bio:"Sobre mais indispensable.", tags:["base"]},
+ {name:"Œuf", emoji:"🥚", bio:"Mystère ovale.", tags:["protein"]},
+ {name:"Banane", emoji:"🍌", bio:"Sucrée, glissante.", tags:["sweet"]},
+ {name:"Fraises", emoji:"🍓", bio:"Romantique.", tags:["sweet"]},
+ {name:"Ail", emoji:"🧄", bio:"Repousse vampires.", tags:["aroma"]},
+ {name:"Oignon", emoji:"🧅", bio:"Fait pleurer.", tags:["aroma"]},
+ {name:"Nutella", emoji:"🍯", bio:"Pâte à tartiner imaginaire.", tags:["dessert"]},
+ {name:"Carottes", emoji:"🥕", bio:"Toujours orange.", tags:["veggie"]},
+ {name:"Steak", emoji:"🥩", bio:"Saignant ou rien.", tags:["protein"]},
+ {name:"Saumon", emoji:"🐠", bio:"Fumé ou cru.", tags:["sea"]},
+ {name:"Pâtes", emoji:"🍝", bio:"Base de tout étudiant.", tags:["base"]},
+ {name:"Champignons", emoji:"🍄", bio:"Mystère de la forêt.", tags:["veggie"]}
+];
+
+const PREP_LINES = [
+ "Découpe tout avec panache.",
+ "Fais semblant de savoir ce que tu fais.",
+ "Ajoute du fromage, ça sauve toujours.",
+ "Mélange avec énergie et espoir.",
+ "Cuire à 200°C… ou pas.",
+ "Ajoute une pincée d’amour.",
+ "Si ça colle, c’est que c’est cuit (peut-être).",
+ "Serre-toi un verre, tu l’as mérité.",
+ "Goûte et prie pour ta santé.",
+ "Invite un cobaye avant de tester toi-même."
+];
+
+const PICKS = 6;
+let deck = [];
+let chosen = [];
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function start(){
+  deck = shuffle([...INGREDIENTS]);
+  chosen = [];
+  document.getElementById('result').style.display="none";
+  showNext();
+}
+
+function showNext(){
+  if(chosen.length>=PICKS){endGame();return;}
+  const c = deck.pop();
+  if(!c){endGame();return;}
+  const html = `
+    <div class="card">
+      <div class="hero">${c.emoji}</div>
+      <div class="name">${c.name}</div>
+      <div class="bio">${c.bio}</div>
+      <div class="tags">${c.tags.map(t=>'<span class="chip">#'+t+'</span>').join('')}</div>
+    </div>`;
+  const s=document.getElementById('stack');
+  s.innerHTML=html;
+  s.dataset.current=JSON.stringify(c);
+}
+
+function swipe(kind){
+  const c = JSON.parse(document.getElementById('stack').dataset.current);
+  if(kind==="like"){chosen.push(c);}
+  showNext();
+}
+
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function endGame(){
+  document.getElementById('stack').innerHTML="";
+  const res=document.getElementById('result');
+  const name=["Velouté","Burger","Sushi","Gratin","Ramen","Pizza","Curry","Tarte"];
+  const adj=["trash","céleste","interdit","chaotique","ultime","de la honte","du dimanche"];
+  const title=rand(name)+" "+rand(adj)+" "+rand(chosen).name;
+  let prep="";
+  for(let i=0;i<5;i++){prep+="<li>"+rand(PREP_LINES)+"</li>";}
+  const danger=Math.floor(Math.random()*10)+1;
+  let phrase="";
+  if(danger<=3) phrase="À éviter absolument. 🚫";
+  else if(danger<=6) phrase="Peut passer un soir de désespoir. 🤔";
+  else if(danger<=8) phrase="Ça en vaut le coup ! 😋";
+  else phrase="Un chef-d’œuvre dangereux mais génial ! 🔥";
+  res.innerHTML=`
+    <h2>${title} ${chosen.map(c=>c.emoji).join(' ')}</h2>
+    <div class="grid">${chosen.map(c=>`<div class="item"><div class="big-emoji">${c.emoji}</div><div>${c.name}</div></div>`).join('')}</div>
+    <h3>Recette :</h3>
+    <ol>${prep}</ol>
+    <div class="danger">Dangerosité ${danger}/10 — ${phrase}</div>
+    <p style="text-align:center;margin-top:20px"><button onclick="start()">Rejouer</button></p>
+  `;
+  res.style.display="block";
+}
+
+start();
+</script>
+</body>
+</html>
